@@ -4,21 +4,19 @@ var fs = require('fs')
 var path = require('path')
 
 var app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
-var search = app.slice(app.indexOf('function renderSearch()'), app.indexOf('function renderFm()'))
-var fmStart = app.indexOf('function renderFm()')
-var fmEnd = app.indexOf('// ---------- playback core ----------')
-var fm = app.slice(fmStart, fmEnd)
+var search = app.slice(app.indexOf('function renderSearch()'), app.indexOf('// ---------- discovery ----------'))
+var discover = app.slice(app.indexOf('function renderDiscover()'), app.indexOf('// ---------- playback core ----------'))
 
-if (/topPlaylist|推荐歌单|rec-refresh|rec-grid/.test(search)) {
-  throw new Error('random playlists must not remain in the search tab')
+if (/topPlaylist|recommendPlaylists|toplistDetail/.test(search)) {
+  throw new Error('discovery requests must not be in the search tab')
 }
 
-if (fm.indexOf('grid.appendChild(personalFmCard())') < 0 || fm.indexOf('API.topPlaylist') < 0) {
-  throw new Error('FM tab must contain the fixed personal FM card and random playlists')
+if (!/API\.toplistDetail\(\)/.test(discover) || !/API\.recommendSongs\(\)/.test(discover) || !/API\.recommendPlaylists\(\)/.test(discover)) {
+  throw new Error('discovery tab must load charts and daily recommendations')
 }
 
-if (fm.indexOf('grid.appendChild(personalFmCard())') > fm.indexOf('API.topPlaylist')) {
-  throw new Error('personal FM must be inserted before random playlists')
+if (!/startFm/.test(discover) || !/playQueue\(songs, index\)/.test(discover)) {
+  throw new Error('discovery tab must retain FM and support recommended song playback')
 }
 
 console.log('discovery tab smoke test passed')

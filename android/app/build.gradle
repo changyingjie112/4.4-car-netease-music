@@ -10,14 +10,14 @@ android {
     applicationId "com.ncmcs11"
     minSdk 19
     targetSdk 34
-    versionCode 15
-    versionName "1.2.4"
+    versionCode 22
+    versionName "2.5.0-standalone"
     buildConfigField "boolean", "SCREENSHOT_FEEDBACK_ENABLED", "false"
   }
 
   sourceSets {
     main {
-      // Bundle the lightweight web client for API 19; API calls still use the configured server.
+      // Bundle the lightweight web client for API 19; NativeApi handles requests.
       assets.srcDir '../../web'
     }
   }

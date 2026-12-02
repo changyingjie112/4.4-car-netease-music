@@ -29,9 +29,8 @@ class LocalContentWebViewClient extends WebViewClient {
 
   @Override
   public boolean shouldOverrideUrlLoading(WebView view, String url) {
-    Uri uri = Uri.parse(url);
-    Uri expected = Uri.parse(activity.currentUrl());
-    return !same(expected.getScheme(), uri.getScheme()) || !same(expected.getAuthority(), uri.getAuthority());
+    // Keep the JavaScript bridge reachable only from our bundled page.
+    return assetPath(url) == null;
   }
 
   @Override

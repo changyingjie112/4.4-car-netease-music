@@ -12,13 +12,14 @@
     <div class="nav-logo"><img src="?__ncm_asset=logo.png" alt=""></div>
     <button class="nav-btn" data-view="nowplaying" data-title="当前播放">当前播放</button>
     <button class="nav-btn active" data-view="playlists" data-title="我的歌单">歌单</button>
-    <button class="nav-btn" data-view="fm" data-title="私人FM">FM</button>
+    <button class="nav-btn" data-view="discover" data-title="发现音乐">发现</button>
     <button class="nav-btn" data-view="search" data-title="搜索">搜索</button>
     <button class="nav-btn nav-login" data-view="login" id="nav-login" data-title="登录">未登录</button>
   </aside>
   <main id="content"></main>
 </div>
 
+<div id="playback-error" hidden><span id="playback-error-text"></span><button id="playback-retry" class="btn">重试</button><button id="playback-next" class="btn">下一首</button></div>
 <div id="player-bar" hidden>
   <div id="pb-bar"><i id="pb-fill"></i></div>
   <img id="pb-cover" alt="" src="">
@@ -27,6 +28,8 @@
     <div id="pb-artist">-</div>
   </div>
   <div id="pb-progress"><span id="pb-cur">0:00</span> / <span id="pb-dur">0:00</span></div>
+  <button id="pb-like" class="like-btn" aria-label="收藏到我喜欢的音乐">♡</button>
+  <button id="pb-drive" class="btn pb-drive-btn" aria-label="驾驶盲操模式">盲操</button>
   <div class="pb-controls">
     <button id="pb-prev" class="ctrl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM9.5 12l8.5 6V6z"/></svg></button>
     <button id="pb-play" class="ctrl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
@@ -34,9 +37,43 @@
   </div>
 </div>
 
+<div id="drive-view" hidden>
+  <div class="drive-top">
+    <button id="drive-exit" class="drive-exit-btn" type="button">✕ 退出盲操</button>
+    <div class="drive-track-info">
+      <div id="drive-title">-</div>
+      <div id="drive-artist">-</div>
+    </div>
+    <div class="drive-top-actions">
+      <button id="drive-like" class="like-btn" type="button" aria-label="收藏">♡</button>
+    </div>
+  </div>
+
+  <div id="drive-lyric-box" class="drive-lyric-box">
+    <div id="drive-lrc-prev" class="drive-lrc-line prev"></div>
+    <div id="drive-lrc-cur" class="drive-lrc-line cur">准备播放…</div>
+    <div id="drive-lrc-next" class="drive-lrc-line next"></div>
+  </div>
+
+  <div class="drive-bottom">
+    <div class="drive-progress-track">
+      <div id="drive-progress-fill"></div>
+    </div>
+    <div class="drive-bottom-bar">
+      <span id="drive-cur">0:00</span>
+      <span class="drive-tips">单击 播放/暂停 · 左右滑 切歌 · 双击 收藏</span>
+      <span id="drive-dur">0:00</span>
+    </div>
+  </div>
+
+  <div id="drive-hud" class="drive-hud" hidden></div>
+</div>
+
 <audio id="audio" preload="auto"></audio>
+<div id="app-notice" hidden></div>
 <button id="debug-shot" hidden>截图</button>
 <script src="?__ncm_asset=compat.js"></script>
+<script src="?__ncm_asset=qrcode.min.js"></script>
 <script src="?__ncm_asset=api.js"></script>
 <script src="?__ncm_asset=app.js"></script>
 <script src="?__ncm_asset=boot.js"></script>

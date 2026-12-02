@@ -2,12 +2,16 @@ package com.ncmcs11;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.media.AudioManager;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Bundle;
 import android.os.Build;
 import android.text.InputType;
@@ -16,6 +20,7 @@ import android.view.WindowManager;
 import android.webkit.WebChromeClient;
 import android.webkit.CookieManager;
 import android.webkit.CookieSyncManager;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -37,7 +42,11 @@ public class MainActivity extends Activity {
   private static final String PREF = "ncmcs11";
   private static final String KEY_URL = "server_url";
   private static final String KEY_GATE = "gate_key";
-  private static final String DEFAULT_URL = "http://192.168.31.187:8080";
+  // The WebView uses this origin only for bundled assets. API calls are handled
+  // by NativeApi, so no user-run server is required.
+  // Synthetic loopback origin. Assets are intercepted locally; nothing listens
+  // on this port. HTTP also permits older WebViews to play HTTP CDN URLs.
+  private static final String DEFAULT_URL = "http://127.0.0.1:8787";
   private static final String APP_PATH = "index.html";
   private static final int DEBUG_SCREENSHOT_MAX_WIDTH = 1280;
   private static final int DEBUG_SCREENSHOT_MAX_HEIGHT = 720;
@@ -54,8 +63,9 @@ public class MainActivity extends Activity {
     super.onCreate(savedInstanceState);
     instance = this;
     prefs = getSharedPreferences(PREF, Context.MODE_PRIVATE);
-    migrateLegacyServerConfig();
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    AudioStreamProxy.start(getApplicationContext());
+    FloatingLyricManager.syncOnStartup(getApplicationContext());
     setContentView(R.layout.activity_main);
 
     web = findViewById(R.id.web);
@@ -70,15 +80,18 @@ public class MainActivity extends Activity {
       @Override public void onReceivedError(WebView view, int code, String description, String failingUrl) {
         if (localUrl(APP_PATH).equals(failingUrl)) fail();
       }
+      @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+        handler.proceed();
+      }
     });
     web.setWebChromeClient(new WebChromeClient());
     web.addJavascriptInterface(new Bridge(this), "Android");
+    web.addJavascriptInterface(new NativeApi(this), "NativeApi");
     loadSaved();
   }
 
   private void loadSaved() {
     errorShown = false;
-    syncGateCookie();
     web.loadUrl(localUrl(APP_PATH));
   }
 
@@ -102,7 +115,7 @@ public class MainActivity extends Activity {
     return currentUrl() + (currentUrl().contains("?") ? "&" : "?") + "__ncm_asset=" + path;
   }
 
-  String currentUrl() { return prefs.getString(KEY_URL, DEFAULT_URL); }
+  String currentUrl() { return DEFAULT_URL; }
 
   String currentGateKey() { return prefs.getString(KEY_GATE, ""); }
 
@@ -120,7 +133,9 @@ public class MainActivity extends Activity {
   private void fail() {
     if (errorShown) return;
     errorShown = true;
-    runOnUiThread(new Runnable() { @Override public void run() { showServerDialog(true); } });
+    runOnUiThread(new Runnable() {
+      @Override public void run() { Toast.makeText(MainActivity.this, "内置页面加载失败，请重新安装应用", Toast.LENGTH_LONG).show(); }
+    });
   }
 
   /** Native dialog to edit the server URL. Shown on load failure, or via window.Android.openServerDialog(). */
@@ -349,6 +364,21 @@ public class MainActivity extends Activity {
     }
   }
 
-  @Override protected void onResume() { super.onResume(); instance = this; }
-  @Override protected void onDestroy() { super.onDestroy(); if (instance == this) instance = null; }
+  @SuppressWarnings("deprecation")
+  @Override protected void onResume() {
+    super.onResume();
+    instance = this;
+    // (Re-)register as the active media button receiver so steering-wheel keys
+    // continue to work even after another app (e.g. car radio) stole the focus.
+    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+    if (am != null) {
+      am.registerMediaButtonEventReceiver(new ComponentName(this, MediaButtonReceiver.class));
+    }
+  }
+  @Override protected void onDestroy() {
+    if (instance == this) instance = null;
+    AudioStreamProxy.stop();
+    stopService(new Intent(this, MusicService.class));
+    super.onDestroy();
+  }
 }

@@ -1,7 +1,11 @@
 package com.ncmcs11;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
+
+import org.json.JSONObject;
 
 /**
  * Exposed to the web UI as window.Android. The web app pushes playback state and
@@ -64,6 +68,92 @@ public class Bridge {
   @JavascriptInterface
   public boolean supportsScreenshotFeedback() {
     return BuildConfig.SCREENSHOT_FEEDBACK_ENABLED;
+  }
+
+  @JavascriptInterface
+  public void backupAuth(String cookie, String uid, String name, String avatar) {
+    activity.getSharedPreferences("ncmcs11_auth", Context.MODE_PRIVATE).edit()
+      .putString("cookie", cookie == null ? "" : cookie)
+      .putString("uid", uid == null ? "" : uid)
+      .putString("name", name == null ? "" : name)
+      .putString("avatar", avatar == null ? "" : avatar)
+      .apply();
+  }
+
+  @JavascriptInterface
+  public String getBackupAuth() {
+    SharedPreferences sp = activity.getSharedPreferences("ncmcs11_auth", Context.MODE_PRIVATE);
+    String cookie = sp.getString("cookie", "");
+    if (cookie.isEmpty()) return "";
+    try {
+      return new JSONObject()
+        .put("cookie", cookie)
+        .put("uid", sp.getString("uid", ""))
+        .put("name", sp.getString("name", ""))
+        .put("avatar", sp.getString("avatar", ""))
+        .toString();
+    } catch (Exception e) {
+      return "";
+    }
+  }
+
+  @JavascriptInterface
+  public void clearBackupAuth() {
+    activity.getSharedPreferences("ncmcs11_auth", Context.MODE_PRIVATE).edit().clear().apply();
+  }
+
+  // ---- Audio Cache (Feature 1) ----
+  @JavascriptInterface
+  public boolean isAudioCacheEnabled() {
+    return AudioStreamProxy.isCacheEnabled(activity);
+  }
+
+  @JavascriptInterface
+  public void setAudioCacheEnabled(boolean enabled) {
+    AudioStreamProxy.setCacheEnabled(activity, enabled);
+  }
+
+  @JavascriptInterface
+  public String getAudioCacheStats() {
+    try {
+      return new JSONObject()
+        .put("bytes", AudioStreamProxy.getCacheSizeBytes())
+        .put("count", AudioStreamProxy.getCacheCount())
+        .toString();
+    } catch (Exception e) {
+      return "{\"bytes\":0,\"count\":0}";
+    }
+  }
+
+  @JavascriptInterface
+  public void clearAudioCache() {
+    AudioStreamProxy.clearCache();
+  }
+
+  // ---- Floating Lyric Overlay (Feature 3) ----
+  @JavascriptInterface
+  public boolean isOverlayLyricEnabled() {
+    return FloatingLyricManager.isEnabled(activity);
+  }
+
+  @JavascriptInterface
+  public boolean setOverlayLyricEnabled(boolean enabled) {
+    return FloatingLyricManager.setEnabled(activity, enabled);
+  }
+
+  @JavascriptInterface
+  public boolean isOverlayLyricLocked() {
+    return FloatingLyricManager.isLocked(activity);
+  }
+
+  @JavascriptInterface
+  public void setOverlayLyricLocked(boolean locked) {
+    FloatingLyricManager.setLocked(activity, locked);
+  }
+
+  @JavascriptInterface
+  public void setOverlayLyric(String text) {
+    FloatingLyricManager.updateLyric(text);
   }
 
   @JavascriptInterface
