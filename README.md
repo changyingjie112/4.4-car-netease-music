@@ -6,6 +6,22 @@
 
 ---
 
+## 界面预览
+
+| 我的歌单（四列自适应网格） | 当前播放（歌词同步 + 盲操/桌词入口） |
+| :---: | :---: |
+| ![我的歌单](screenshots/playlists.png) | ![当前播放](screenshots/nowplaying.png) |
+
+| 驾驶盲操模式（44px 超大防眩光歌词） | 桌面悬浮歌词（切后台/导航仍实时同步） |
+| :---: | :---: |
+| ![驾驶盲操模式](screenshots/drivemode.png) | ![桌面悬浮歌词](screenshots/overlay.png) |
+
+| 设置中心（音质 / 悬浮歌词锁定 / 离线缓存管理） |
+| :---: |
+| ![设置中心](screenshots/settings.png) |
+
+---
+
 ## 核心特性
 
 ### 1. 车机专精播放与网络兼容（Android 4.4 深度适配）
